@@ -140,3 +140,4 @@ docker-compose -f scripts/docker/docker-compose.yml logs -f
 ---
 
 *Reynosa, Tamaulipas - Febrero 2026*
+# monitoreo-actuadores
