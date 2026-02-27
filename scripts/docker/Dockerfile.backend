@@ -1,0 +1,37 @@
+FROM node:20-alpine
+
+# Etiquetas para trazabilidad
+LABEL maintainer="equipo-monitoreo@empresa.com"
+LABEL version="1.0"
+LABEL description="Backend IIOT para monitoreo de actuadores automotrices"
+
+# Instalar dependencias del sistema necesarias
+RUN apk add --no-cache tzdata curl && \
+    cp /usr/share/zoneinfo/America/Mexico_City /etc/localtime && \
+    echo "America/Mexico_City" > /etc/timezone
+
+# Crear directorio de trabajo
+WORKDIR /app
+
+# Copiar package files primero (para cache de Docker)
+COPY package*.json ./
+RUN npm ci --only=production
+
+# Copiar codigo fuente
+COPY src/backend ./src/
+COPY src/shared ./src/shared/
+
+# Crear usuario no-root para seguridad
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nodejs -u 1001 && \
+    chown -R nodejs:nodejs /app
+
+USER nodejs
+
+# Healthcheck
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:3000/api/health || exit 1
+
+EXPOSE 3000
+
+CMD ["node", "src/server.js"]
